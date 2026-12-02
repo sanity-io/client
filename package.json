@@ -125,7 +125,7 @@
     "@cloudflare/vitest-plugin": "^1.4.10",
     "@edge-runtime/types": "^4.0.0",
     "@edge-runtime/vm": "^5.0.0",
-    "@sanity/pkg-utils": "^12.3.4",
+    "@sanity/pkg-utils": "^13.0.20",
     "@types/json-diff": "^1.0.3",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
