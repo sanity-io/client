@@ -104,6 +104,33 @@ export type ClientVariantConditions = Record<string, string>
  */
 export type ClientVariant = ClientVariantConditions | string
 
+/**
+ * One condition of a variant definition, in the array form.
+ *
+ * `_key` and `_type` are optional and play no part in matching. Content Lake
+ * generates `_key` when it is omitted.
+ *
+ * @public
+ * @beta
+ */
+export interface ClientVariantDefinitionCondition {
+  _key?: string
+  _type?: string
+  name: string
+  value: string
+}
+
+/**
+ * Conditions stored on a variant definition: either an array of
+ * `{name, value}` items, or the legacy `{name: value}` object.
+ *
+ * @public
+ * @beta
+ */
+export type ClientVariantDefinitionConditions =
+  | ClientVariantConditions
+  | ClientVariantDefinitionCondition[]
+
 type ClientConfigResource =
   | {
       type: 'canvas'
@@ -1355,8 +1382,13 @@ export interface CreateVariantDefinitionAction {
 
   /**
    * Conditions used to select this variant.
+   *
+   * The array of `{name, value}` items is the preferred shape. The
+   * `{name: value}` object is legacy, and still accepted. Content Lake stores
+   * the definition in the shape it receives. Names must be unique, and at
+   * most 16 conditions are allowed in either shape.
    */
-  conditions?: ClientVariantConditions
+  conditions?: ClientVariantDefinitionConditions
 
   /**
    * Selection priority. Higher values are preferred when multiple variants
@@ -1385,7 +1417,13 @@ export interface EditVariantDefinitionAction {
   variantId: string
 
   /**
-   * Patch operations to apply.
+   * Patch operations to apply. Patches may only target `conditions`,
+   * `priority`, or `metadata`.
+   *
+   * `conditions` can be replaced wholesale, which is how a definition moves
+   * from the legacy object shape to the array shape. Array-shaped conditions
+   * can also be targeted by item path, such as `conditions[_key=="a1"].value`
+   * or `conditions[-1]`.
    */
   patch: PatchOperations
 

@@ -705,6 +705,70 @@ describe('mutations', () => {
     await expect(getClient().action([action1, action2, action3])).resolves.not.toThrow()
   })
 
+  test('action() sends array-form variant definition conditions unchanged', async () => {
+    const create: CreateVariantDefinitionAction = {
+      actionType: 'sanity.action.variant.definition.create',
+      variantId: 'variant1',
+      conditions: [
+        {name: 'locale', value: 'en-US'},
+        {_key: 'a1', _type: 'condition', name: 'audience', value: 'loyal'},
+      ],
+    }
+
+    const migrate: EditVariantDefinitionAction = {
+      actionType: 'sanity.action.variant.definition.edit',
+      variantId: 'variant2',
+      patch: {set: {conditions: [{name: 'locale', value: 'nb-NO'}]}},
+    }
+
+    const editItem: EditVariantDefinitionAction = {
+      actionType: 'sanity.action.variant.definition.edit',
+      variantId: 'variant1',
+      patch: {
+        set: {'conditions[_key=="a1"].value': 'new'},
+        insert: {after: 'conditions[-1]', items: [{name: 'tier', value: 'gold'}]},
+      },
+    }
+
+    getActiveMock()
+      .scope(projectHost())
+      .on('POST', '/v1/data/actions/foo', {
+        body: {
+          actions: [
+            {
+              actionType: 'sanity.action.variant.definition.create',
+              variantId: 'variant1',
+              conditions: [
+                {name: 'locale', value: 'en-US'},
+                {_key: 'a1', _type: 'condition', name: 'audience', value: 'loyal'},
+              ],
+            },
+            {
+              actionType: 'sanity.action.variant.definition.edit',
+              variantId: 'variant2',
+              patch: {set: {conditions: [{name: 'locale', value: 'nb-NO'}]}},
+            },
+            {
+              actionType: 'sanity.action.variant.definition.edit',
+              variantId: 'variant1',
+              patch: {
+                set: {'conditions[_key=="a1"].value': 'new'},
+                insert: {after: 'conditions[-1]', items: [{name: 'tier', value: 'gold'}]},
+              },
+            },
+          ],
+        },
+      })
+      .respond({
+        status: 200,
+        body: {
+          transactionId: 'foo',
+        },
+      })
+
+    await expect(getClient().action([create, migrate, editItem])).resolves.not.toThrow()
+  })
+
   test('action() performs variant document operations', async () => {
     const action1: CreateVariantAction = {
       actionType: 'sanity.action.document.variant.create',
