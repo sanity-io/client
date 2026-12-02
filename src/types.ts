@@ -121,8 +121,10 @@ export interface ClientVariantDefinitionCondition {
 }
 
 /**
- * Conditions stored on a variant definition: either an array of
- * `{name, value}` items, or the legacy `{name: value}` object.
+ * Conditions stored on a `system.variant` definition document: either an
+ * array of `{name, value}` items, or the legacy `{name: value}` object.
+ * Content Lake stores a definition in the shape it was written in, so readers
+ * must handle both.
  *
  * @public
  * @beta
@@ -1381,14 +1383,13 @@ export interface CreateVariantDefinitionAction {
   variantId: string
 
   /**
-   * Conditions used to select this variant.
+   * Conditions used to select this variant. Names must be unique, and at most
+   * 16 conditions are allowed.
    *
-   * The array of `{name, value}` items is the preferred shape. The
-   * `{name: value}` object is legacy, and still accepted. Content Lake stores
-   * the definition in the shape it receives. Names must be unique, and at
-   * most 16 conditions are allowed in either shape.
+   * For the legacy `{name: value}` object shape, see
+   * {@link CreateVariantDefinitionObjectAction}.
    */
-  conditions?: ClientVariantDefinitionConditions
+  conditions?: ClientVariantDefinitionCondition[]
 
   /**
    * Selection priority. Higher values are preferred when multiple variants
@@ -1399,6 +1400,23 @@ export interface CreateVariantDefinitionAction {
   priority?: number
 
   metadata?: Record<string, Any>
+}
+
+/**
+ * Creates a new `system.variant` definition document, with `conditions` in
+ * the legacy `{name: value}` object shape. Content Lake stores the definition
+ * in the shape it receives.
+ *
+ * @public
+ * @beta
+ * @deprecated Pass `conditions` as an array of `{name, value}` items, using
+ * {@link CreateVariantDefinitionAction}.
+ */
+export interface CreateVariantDefinitionObjectAction extends Omit<
+  CreateVariantDefinitionAction,
+  'conditions'
+> {
+  conditions: ClientVariantConditions
 }
 
 /**

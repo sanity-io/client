@@ -3,6 +3,7 @@ import {
   type CreateAction,
   type CreateVariantAction,
   type CreateVariantDefinitionAction,
+  type CreateVariantDefinitionObjectAction,
   type DeleteAction,
   type DeleteVariantAction,
   type DeleteVariantDefinitionAction,
@@ -667,7 +668,7 @@ describe('mutations', () => {
   })
 
   test('action() performs variant definition operations', async () => {
-    const action1: CreateVariantDefinitionAction = {
+    const action1: CreateVariantDefinitionObjectAction = {
       actionType: 'sanity.action.variant.definition.create',
       variantId: 'variant1',
       conditions: {locale: 'en-US'},
@@ -768,7 +769,6 @@ describe('mutations', () => {
 
     await expect(getClient().action([create, migrate, editItem])).resolves.not.toThrow()
   })
-
   test('action() performs variant document operations', async () => {
     const action1: CreateVariantAction = {
       actionType: 'sanity.action.document.variant.create',
