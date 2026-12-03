@@ -33,6 +33,7 @@ import type {
   ClientConfig,
   ClientParams,
   ClientReturn,
+  CreateVariantDefinitionObjectAction,
   FilteredResponseQueryOptions,
   FirstDocumentIdMutationOptions,
   FirstDocumentMutationOptions,
@@ -1221,6 +1222,30 @@ export class ObservableSanityClient {
   action(
     operations: Action | Action[],
     options?: BaseActionOptions,
+  ): Observable<SingleActionResult | MultipleActionResult>
+  /**
+   * Perform action operations against the configured dataset
+   *
+   * @deprecated A variant definition create action has `conditions` in the
+   * legacy `{name: value}` object shape. Pass them as an array of
+   * `{name, value}` items instead.
+   *
+   * @param operations - Action operation(s) to execute
+   * @param options - Action options
+   */
+  action(
+    operations:
+      | Action
+      | CreateVariantDefinitionObjectAction
+      | (Action | CreateVariantDefinitionObjectAction)[],
+    options?: BaseActionOptions,
+  ): Observable<SingleActionResult | MultipleActionResult>
+  action(
+    operations:
+      | Action
+      | CreateVariantDefinitionObjectAction
+      | (Action | CreateVariantDefinitionObjectAction)[],
+    options?: BaseActionOptions,
   ): Observable<SingleActionResult | MultipleActionResult> {
     return dataMethods._actionObservable(this, this.#httpRequest, operations, options)
   }
@@ -2384,6 +2409,31 @@ export class SanityClient {
    */
   action(
     operations: Action | Action[],
+    options?: BaseActionOptions,
+  ): Promise<SingleActionResult | MultipleActionResult>
+  /**
+   * Perform action operations against the configured dataset
+   * Returns a promise that resolves to the transaction result
+   *
+   * @deprecated A variant definition create action has `conditions` in the
+   * legacy `{name: value}` object shape. Pass them as an array of
+   * `{name, value}` items instead.
+   *
+   * @param operations - Action operation(s) to execute
+   * @param options - Action options
+   */
+  action(
+    operations:
+      | Action
+      | CreateVariantDefinitionObjectAction
+      | (Action | CreateVariantDefinitionObjectAction)[],
+    options?: BaseActionOptions,
+  ): Promise<SingleActionResult | MultipleActionResult>
+  action(
+    operations:
+      | Action
+      | CreateVariantDefinitionObjectAction
+      | (Action | CreateVariantDefinitionObjectAction)[],
     options?: BaseActionOptions,
   ): Promise<SingleActionResult | MultipleActionResult> {
     return dataMethods._action(this, this.#httpRequest, operations, options)

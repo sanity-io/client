@@ -104,6 +104,35 @@ export type ClientVariantConditions = Record<string, string>
  */
 export type ClientVariant = ClientVariantConditions | string
 
+/**
+ * One condition of a variant definition, in the array form.
+ *
+ * `_key` and `_type` are optional and play no part in matching. Content Lake
+ * generates `_key` when it is omitted.
+ *
+ * @public
+ * @beta
+ */
+export interface ClientVariantDefinitionCondition {
+  _key?: string
+  _type?: string
+  name: string
+  value: string
+}
+
+/**
+ * Conditions stored on a `system.variant` definition document: either an
+ * array of `{name, value}` items, or the legacy `{name: value}` object.
+ * Content Lake stores a definition in the shape it was written in, so readers
+ * must handle both.
+ *
+ * @public
+ * @beta
+ */
+export type ClientVariantDefinitionConditions =
+  | ClientVariantConditions
+  | ClientVariantDefinitionCondition[]
+
 type ClientConfigResource =
   | {
       type: 'canvas'
@@ -1354,9 +1383,13 @@ export interface CreateVariantDefinitionAction {
   variantId: string
 
   /**
-   * Conditions used to select this variant.
+   * Conditions used to select this variant. Names must be unique, and at most
+   * 16 conditions are allowed.
+   *
+   * For the legacy `{name: value}` object shape, see
+   * {@link CreateVariantDefinitionObjectAction}.
    */
-  conditions?: ClientVariantConditions
+  conditions?: ClientVariantDefinitionCondition[]
 
   /**
    * Selection priority. Higher values are preferred when multiple variants
@@ -1367,6 +1400,23 @@ export interface CreateVariantDefinitionAction {
   priority?: number
 
   metadata?: Record<string, Any>
+}
+
+/**
+ * Creates a new `system.variant` definition document, with `conditions` in
+ * the legacy `{name: value}` object shape. Content Lake stores the definition
+ * in the shape it receives.
+ *
+ * @public
+ * @beta
+ * @deprecated Pass `conditions` as an array of `{name, value}` items, using
+ * {@link CreateVariantDefinitionAction}.
+ */
+export interface CreateVariantDefinitionObjectAction extends Omit<
+  CreateVariantDefinitionAction,
+  'conditions'
+> {
+  conditions: ClientVariantConditions
 }
 
 /**
@@ -1385,7 +1435,13 @@ export interface EditVariantDefinitionAction {
   variantId: string
 
   /**
-   * Patch operations to apply.
+   * Patch operations to apply. Patches may only target `conditions`,
+   * `priority`, or `metadata`.
+   *
+   * `conditions` can be replaced wholesale, which is how a definition moves
+   * from the legacy object shape to the array shape. Array-shaped conditions
+   * can also be targeted by item path, such as `conditions[_key=="a1"].value`
+   * or `conditions[-1]`.
    */
   patch: PatchOperations
 

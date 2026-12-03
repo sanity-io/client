@@ -1,6 +1,8 @@
 import {
+  type Action,
   type ContentSourceMap,
   createClient,
+  type CreateVariantDefinitionAction,
   type MultipleMutationResult,
   type QueryOptions,
   type QueryParams,
@@ -26,6 +28,50 @@ describe('client.request', () => {
     await client.request({})
     // @ts-expect-error -- should fail: `url` and `uri` are mutually exclusive
     await client.request({url: '/ping', uri: '/ping'})
+  })
+})
+
+describe('client.action', () => {
+  const client = createClient({})
+  test('variant definition create types conditions as an array', async () => {
+    const create: CreateVariantDefinitionAction = {
+      actionType: 'sanity.action.variant.definition.create',
+      variantId: 'variant1',
+      conditions: [{name: 'locale', value: 'en-US'}],
+    }
+    const actions: Action[] = [create]
+    await client.action(actions)
+    client.observable.action(create)
+
+    const legacy: CreateVariantDefinitionAction = {
+      actionType: 'sanity.action.variant.definition.create',
+      variantId: 'variant1',
+      // @ts-expect-error -- should fail: object-form conditions are only accepted by the deprecated overload
+      conditions: {locale: 'en-US'},
+    }
+    expectTypeOf(legacy).toExtend<Action>()
+  })
+
+  test('the deprecated overload still accepts object-form conditions', async () => {
+    await client.action({
+      actionType: 'sanity.action.variant.definition.create',
+      variantId: 'variant1',
+      conditions: {locale: 'en-US'},
+    })
+    client.observable.action([
+      {actionType: 'sanity.action.variant.definition.delete', variantId: 'variant2'},
+      {
+        actionType: 'sanity.action.variant.definition.create',
+        variantId: 'variant1',
+        conditions: {locale: 'en-US'},
+      },
+    ])
+    // @ts-expect-error -- should fail: conditions must be an array or an object of strings
+    await client.action({
+      actionType: 'sanity.action.variant.definition.create',
+      variantId: 'variant1',
+      conditions: {locale: 1},
+    })
   })
 })
 

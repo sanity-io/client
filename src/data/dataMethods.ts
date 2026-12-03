@@ -18,6 +18,7 @@ import type {
   BaseActionOptions,
   BaseMutationOptions,
   ClientVariantConditions,
+  CreateVariantDefinitionObjectAction,
   CreateVersionAction,
   DiscardVersionAction,
   FirstDocumentIdMutationOptions,
@@ -583,7 +584,10 @@ export function _mutateObservable<R extends Record<string, Any>>(
 export function _actionObservable(
   client: Client,
   httpRequest: HttpRequest,
-  actions: Action | Action[],
+  actions:
+    | Action
+    | CreateVariantDefinitionObjectAction
+    | (Action | CreateVariantDefinitionObjectAction)[],
   options?: BaseActionOptions,
 ): Observable<SingleActionResult | MultipleActionResult> {
   return _observe(options?.signal, (signal) =>
@@ -735,7 +739,10 @@ export function _create<R extends Record<string, Any>>(
 export function _action(
   client: Client,
   httpRequest: HttpRequest,
-  actions: Action | Action[],
+  actions:
+    | Action
+    | CreateVariantDefinitionObjectAction
+    | (Action | CreateVariantDefinitionObjectAction)[],
   options?: BaseActionOptions,
 ): Promise<SingleActionResult | MultipleActionResult> {
   const acts = Array.isArray(actions) ? actions : [actions]
