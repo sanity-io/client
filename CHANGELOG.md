@@ -1,5 +1,11 @@
 # @sanity/client
 
+## 8.18.0
+
+### Minor Changes
+
+- accept array-form variant definition conditions, and deprecate the object form ([#1420](https://github.com/sanity-io/client/pull/1420)) ([afa0f72](https://github.com/sanity-io/client/commit/afa0f723acbbfe821d668e090900b78ccc645ec7))
+
 ## 8.17.0
 
 ### Minor Changes
