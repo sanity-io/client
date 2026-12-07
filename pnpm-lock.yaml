@@ -181,8 +181,8 @@ snapshots:
 					"version": "5.1.4",
 				},
 				"get-it": {
-					"specifier": "^9.7.0",
-					"version": "9.7.0",
+					"specifier": "^9.8.0",
+					"version": "9.8.0",
 				},
 				"obug": {
 					"specifier": "^3.0.0",
@@ -5035,8 +5035,8 @@ snapshots:
 			},
 		},
 
-		"get-it@9.7.0": {
-			"integrity": "sha512-kUpzj2TuBNzPMddmW/FdTwuBl3DQRTfF3TPt/r/9C0XnulD+EDoGOkAhyvlh6hOKJdddxSYhnLWe5c0RQrQByw==",
+		"get-it@9.8.0": {
+			"integrity": "sha512-IjzZY9asivAcczqb/TFguiQoOke21R/RKb2WgPSoZ2KLDFPayR/58bjfTjkxsOcVAVzjiWFPVqYqKT08c4ihdw==",
 			"engines": {"node": ">=22.12.0"},
 			"peerDependencies": {
 				"vitest": {
@@ -5046,7 +5046,7 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"undici": "7.30.1",
+				"undici": "7.30.5",
 			},
 		},
 
@@ -7917,6 +7917,11 @@ snapshots:
 
 		"undici@7.30.1": {
 			"integrity": "sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==",
+			"engines": {"node": ">=20.18.1"},
+		},
+
+		"undici@7.30.5": {
+			"integrity": "sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==",
 			"engines": {"node": ">=20.18.1"},
 		},
 
