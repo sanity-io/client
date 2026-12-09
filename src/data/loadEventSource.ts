@@ -1,25 +1,18 @@
 import type {EventSourceConstructor} from 'eventsource'
 
+import {ensureEventSourceGlobals} from './ensureEventSourceGlobals'
+
 /**
- * Globals the `eventsource` package needs. It extends `Event` and `EventTarget`
- * while the module is evaluated, so importing it in an environment without them
- * (eg React Native's Hermes) throws a `ReferenceError` that tells the user nothing.
+ * Globals the transport needs beyond the event APIs supplied by
+ * `ensureEventSourceGlobals`.
  */
-const REQUIRED_GLOBALS = [
-  'Event',
-  'EventTarget',
-  'MessageEvent',
-  'AbortController',
-  'URL',
-  'TextEncoder',
-  'TextDecoder',
-]
+const REQUIRED_GLOBALS = ['AbortController', 'URL', 'TextEncoder', 'TextDecoder']
 
 /**
  * Loads the `eventsource` package on first use, instead of when the client is imported.
  * Most consumers never listen, and the package can't even be evaluated in some runtimes,
- * so importing the client must not depend on it. When the environment lacks what the
- * package needs, rejects with an error naming the missing globals.
+ * so importing the client must not depend on it. Installs missing event globals
+ * before evaluating the package, and names any remaining missing requirements.
  *
  * @internal
  */
@@ -32,6 +25,7 @@ export async function loadEventSource(): Promise<EventSourceConstructor> {
       `Server-sent events (used by \`client.listen()\` and \`client.live.events()\`) are not supported in this environment: missing global ${missing.map((name) => `\`${name}\``).join(', ')}. Add polyfills for ${missing.length === 1 ? 'it' : 'them'} before calling these methods.`,
     )
   }
+  await ensureEventSourceGlobals()
   const {EventSource} = await import('eventsource')
   return EventSource
 }
