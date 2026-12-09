@@ -104,7 +104,7 @@ export function parseJsonPath(path: ContentSourceMapPaths[number]): ContentSourc
     }
 
     if (match[3] !== undefined) {
-      const _key = match[3].replace(/\\(\\')/g, (m) => {
+      const _key = match[3].replace(/\\(\\|')/g, (m) => {
         return UNESCAPE[m]
       })
 
