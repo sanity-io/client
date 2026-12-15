@@ -125,7 +125,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Run tests on Node ${{ matrix.node }}
-        run: npx vitest run
+        # Bypass npx's Windows path regression with pnpm shims (npm/cli#10344).
+        run: npm test -- --run
 
   vercel-edge:
     name: 'Test: Vercel Edge'
