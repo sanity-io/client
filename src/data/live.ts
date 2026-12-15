@@ -97,7 +97,7 @@ export class LiveClient {
     if (waitFor) {
       url.searchParams.set('waitFor', waitFor)
     }
-    if (throttle) {
+    if (throttle && includeDrafts && waitFor !== 'function') {
       url.searchParams.set('throttle', 'true')
     }
     // Drafts are only visible to authenticated connections, so that is the

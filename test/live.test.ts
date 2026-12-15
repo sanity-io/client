@@ -338,6 +338,55 @@ describe('.live.events()', () => {
     },
   )
 
+  test.each<{
+    name: string
+    includeDrafts: boolean
+    waitFor?: 'function'
+    query: Record<string, string>
+  }>([
+    {name: 'public streams', includeDrafts: false, query: {}},
+    {
+      name: 'public streams waiting for functions',
+      includeDrafts: false,
+      waitFor: 'function',
+      query: {waitFor: 'function'},
+    },
+    {
+      name: 'authenticated streams waiting for functions',
+      includeDrafts: true,
+      waitFor: 'function',
+      query: {includeDrafts: 'true', waitFor: 'function'},
+    },
+  ])(
+    'ignores throttle and shares a connection for $name',
+    async ({includeDrafts, waitFor, query}) => {
+      getActiveMock()
+        .scope('https://abc123.api.sanity.io')
+        .on('GET', '/vX/data/live/events/throttle-noop')
+        .respond({
+          status: 200,
+          body: streamBody(encode({id: '123', event: 'welcome', data: '{}'}), streamStall()),
+          headers: {'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/event-stream'},
+        })
+
+      const client = createClient({
+        projectId: 'abc123',
+        dataset: 'throttle-noop',
+        apiVersion: 'X',
+        token: 'abc123',
+      })
+      const events = client.live.events({includeDrafts, waitFor})
+      const throttled = client.live.events({includeDrafts, waitFor, throttle: true})
+
+      expect(throttled).toBe(events)
+      await Promise.all([firstValueFrom(events), firstValueFrom(throttled)])
+
+      const requests = getActiveMock().getRequests()
+      expect(requests).toHaveLength(1)
+      expect(requests[0].query).toEqual(query)
+    },
+  )
+
   test('uses separate connections for throttled and default live events', async () => {
     const scope = getActiveMock().scope('https://abc123.api.sanity.io')
     for (const id of ['1', '2']) {
