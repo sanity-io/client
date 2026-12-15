@@ -11,14 +11,17 @@ export async function ensureEventSourceGlobals(): Promise<void> {
     const {Event, EventTarget} = await import('event-target-shim')
     // Recheck after the import: another subscription or application setup may
     // have supplied these while the module was loading.
-    if (typeof globalThis.Event === 'undefined') {
+    const needsEvent = typeof globalThis.Event === 'undefined'
+    if (needsEvent) {
       Object.defineProperty(globalThis, 'Event', {
         configurable: true,
         writable: true,
         value: Event,
       })
     }
-    if (typeof globalThis.EventTarget === 'undefined') {
+    // A native EventTarget may reject the shim's Event. Install the matching
+    // target whenever Event is replaced, even if a target already exists.
+    if (needsEvent || typeof globalThis.EventTarget === 'undefined') {
       Object.defineProperty(globalThis, 'EventTarget', {
         configurable: true,
         writable: true,

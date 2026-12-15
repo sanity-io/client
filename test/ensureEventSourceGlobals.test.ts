@@ -99,4 +99,20 @@ describe('automatic EventSource event globals', () => {
     expect(MessageEvent).toBe(existingMessageEvent)
     expect(new EventTarget().dispatchEvent(new Event('example'))).toBe(true)
   })
+
+  test('installs a compatible EventTarget when Event is missing', async () => {
+    const existingEventTarget = EventTarget
+    vi.stubGlobal('Event', undefined)
+    // Restore the original target after the helper replaces it.
+    vi.stubGlobal('EventTarget', existingEventTarget)
+
+    await ensureEventSourceGlobals()
+
+    expect(EventTarget).not.toBe(existingEventTarget)
+    const target = new EventTarget()
+    const listener = vi.fn()
+    target.addEventListener('example', listener)
+    expect(target.dispatchEvent(new Event('example'))).toBe(true)
+    expect(listener).toHaveBeenCalledOnce()
+  })
 })
