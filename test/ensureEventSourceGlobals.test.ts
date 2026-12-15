@@ -12,6 +12,7 @@ describe('automatic EventSource event globals', () => {
   })
 
   test('listen and live receive events without application setup when event globals are missing', async () => {
+    vi.stubGlobal('navigator', {product: 'ReactNative'})
     vi.stubGlobal('Event', undefined)
     vi.stubGlobal('EventTarget', undefined)
     vi.stubGlobal('MessageEvent', undefined)
