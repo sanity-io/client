@@ -176,6 +176,10 @@ snapshots:
 	"projects": {
 		".": {
 			"dependencies": {
+				"event-target-shim": {
+					"specifier": "^6.0.2",
+					"version": "6.0.2",
+				},
 				"eventsource": {
 					"specifier": "^5.1.7",
 					"version": "5.1.7",
@@ -5195,6 +5199,11 @@ snapshots:
 			"dependencies": {
 				"@types/estree": "1.0.9",
 			},
+		},
+
+		"event-target-shim@6.0.2": {
+			"integrity": "sha512-8q3LsZjRezbFZ2PN+uP+Q7pnHUMmAOziU2vA2OwoFaKIXxlxl38IylhSSgUorWu/rf4er67w0ikBqjBFk/pomA==",
+			"engines": {"node": ">=10.13.0"},
 		},
 
 		"eventsource-encoder@1.0.2": {

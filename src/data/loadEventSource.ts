@@ -1,10 +1,8 @@
 import type {EventSourceConstructor} from 'eventsource'
 
-/**
- * Globals the `eventsource` package needs. It extends `Event` and `EventTarget`
- * while the module is evaluated, so importing it in an environment without them
- * (eg React Native's Hermes) throws a `ReferenceError` that tells the user nothing.
- */
+import {ensureEventSourceGlobals} from './ensureEventSourceGlobals'
+
+/** Globals the transport needs before the package can be evaluated. */
 const REQUIRED_GLOBALS = [
   'Event',
   'EventTarget',
@@ -19,11 +17,18 @@ const REQUIRED_GLOBALS = [
  * Loads the `eventsource` package on first use, instead of when the client is imported.
  * Most consumers never listen, and the package can't even be evaluated in some runtimes,
  * so importing the client must not depend on it. When the environment lacks what the
- * package needs, rejects with an error naming the missing globals.
+  * package needs (and we're not in an environment we're polyfilling),
+  * rejects with an error naming the missing globals.
  *
  * @internal
  */
 export async function loadEventSource(): Promise<EventSourceConstructor> {
+  // React Native lacks event globals; do a naive check against its navigator setup
+  // https://github.com/facebook/react-native/blob/main/packages/react-native/Libraries/Core/setUpNavigator.js#L14-L25
+  if (typeof navigator !== 'undefined' && navigator.product === 'ReactNative') {
+    await ensureEventSourceGlobals()
+  }
+
   const missing = REQUIRED_GLOBALS.filter(
     (name) => typeof Reflect.get(globalThis, name) !== 'function',
   )

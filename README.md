@@ -987,6 +987,8 @@ If it's not relevant to know what mutations that was applied, you can also set `
 
 On Cloudflare Workers, `client.listen()` and `client.live.events()` need a [`compatibility_date`](https://developers.cloudflare.com/workers/configuration/compatibility-dates/) of `2024-11-11` or later (or the `cache_option_enabled` compatibility flag). Both open a server-sent events connection, which sets the `cache` field on the request; earlier compatibility dates throw rather than ignore it. Other runtimes are unaffected.
 
+On React Native, the client automatically supplies missing `Event`, `EventTarget`, and `MessageEvent` globals when subscribing to `client.listen()` or `client.live.events()`. Both methods still require a `fetch` implementation with streaming response support. The event polyfills do not address buffering or memory growth in the underlying networking implementation. Verify live updates, reconnection, and memory usage on your target React Native versions and devices, especially for long-lived connections.
+
 ### Fetch a single document
 
 This will fetch a document from the [Doc endpoint](https://www.sanity.io/docs/http-doc). This endpoint cuts through any caching/indexing middleware that may involve delayed processing. As it is less scalable/performant than the other query mechanisms, it should be used sparingly. Performing a query is usually a better option.

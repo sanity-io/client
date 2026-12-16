@@ -2,7 +2,10 @@
   "compilerOptions": {
     "paths": {
       "@sanity/client/*": ["./src/*"],
-      "@sanity/client": ["./src/index"]
+      "@sanity/client": ["./src/index"],
+      // v6's exports map omits its bundled types. Use the original declarations
+      // for local typechecking; runtime imports still use the package export.
+      "event-target-shim": ["./node_modules/event-target-shim/index.d.ts"]
     },
 
     "outDir": "./dist",
