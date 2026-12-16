@@ -1283,6 +1283,9 @@ export function _observe<R>(
     // Added after `run`: a synchronous throw there skips the teardown that removes this listener.
     userSignal?.addEventListener('abort', abort, {once: true})
 
+    // The caller may have aborted while `run` was starting the request.
+    if (userSignal?.aborted) abort()
+
     return () => {
       userSignal?.removeEventListener('abort', abort)
       abort()

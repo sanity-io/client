@@ -136,6 +136,21 @@ describe.each([
     expect(requestSignal?.aborted).toBe(false)
   })
 
+  test('_observe aborts the request when the caller signal aborts while the request starts', () => {
+    const caller = new AbortController()
+    let requestSignal: AbortSignal | undefined
+    const run = (signal: AbortSignal) => {
+      requestSignal = signal
+      caller.abort()
+      return new Promise<never>(() => {})
+    }
+
+    const subscription = _observe(caller.signal, run).subscribe()
+
+    expect(requestSignal?.aborted).toBe(true)
+    subscription.unsubscribe()
+  })
+
   test('the observable requester aborts the fetch when the caller signal aborts', async () => {
     getActiveMock()
       .scope(projectHost())
