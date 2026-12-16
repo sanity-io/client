@@ -601,6 +601,37 @@ describe('.live.events()', () => {
     expect(getActiveMock()).toHaveReceivedRequest('GET', '/v2021-03-26/check/cors')
   })
 
+  test.each([
+    {outcome: 'does not abort a CORS probe once its body is read', status: 200, aborted: false},
+    {outcome: 'aborts a failed CORS probe to cancel its unread body', status: 500, aborted: true},
+  ])('$outcome', async ({status, aborted}) => {
+    const scope = getActiveMock().scope('https://abc123.api.sanity.io')
+    scope
+      .on('GET', '/v2021-03-26/data/live/events/prod')
+      .respondPersist({status: 403, body: 'Forbidden'})
+    scope.on('GET', '/v2021-03-26/check/cors').respond({
+      status,
+      body: {result: {allowed: true, withCredentials: false}},
+    })
+
+    let probeSignal: AbortSignal | undefined
+    const client = createClient({
+      projectId: 'abc123',
+      dataset: 'prod',
+      useCdn: false,
+      apiVersion: '2021-03-26',
+      resolveFetch: () => (input, init) => {
+        if (String(input).includes('/check/cors')) probeSignal = init?.signal ?? undefined
+
+        return getActiveFetch()(input, init)
+      },
+    })
+
+    const error = await firstValueFrom(client.live.events().pipe(catchError((err) => of(err))))
+    expect(error).toBeInstanceOf(ConnectionFailedError)
+    expect(probeSignal?.aborted).toBe(aborted)
+  })
+
   test('handles CORS errors', async () => {
     expect.assertions(3)
 

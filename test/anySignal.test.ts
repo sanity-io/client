@@ -90,6 +90,67 @@ describe.each([
     expect(caller.signal.aborted).toBe(false)
   })
 
+  test('_observe does not abort a settled request, even when the caller signal aborts later', async () => {
+    const caller = new AbortController()
+    let requestSignal: AbortSignal | undefined
+    const run = (signal: AbortSignal) => {
+      requestSignal = signal
+      return Promise.resolve('done')
+    }
+
+    await firstValueFrom(_observe(caller.signal, run))
+    caller.abort()
+
+    expect(requestSignal?.aborted).toBe(false)
+  })
+
+  test('_observe does not abort a settled request when the caller aborts on its value', async () => {
+    const caller = new AbortController()
+    let requestSignal: AbortSignal | undefined
+    const run = (signal: AbortSignal) => {
+      requestSignal = signal
+      return Promise.resolve('done')
+    }
+
+    await new Promise<void>((resolve) => {
+      _observe(caller.signal, run).subscribe(() => {
+        caller.abort()
+        resolve()
+      })
+    })
+
+    expect(requestSignal?.aborted).toBe(false)
+  })
+
+  test('_observe leaves no listener on the caller signal when the request throws synchronously', () => {
+    const caller = new AbortController()
+    let requestSignal: AbortSignal | undefined
+    const run = (signal: AbortSignal): Promise<never> => {
+      requestSignal = signal
+      throw new Error('invalid request')
+    }
+
+    _observe(caller.signal, run).subscribe({error: () => {}})
+    caller.abort()
+
+    expect(requestSignal?.aborted).toBe(false)
+  })
+
+  test('_observe aborts the request when the caller signal aborts while the request starts', () => {
+    const caller = new AbortController()
+    let requestSignal: AbortSignal | undefined
+    const run = (signal: AbortSignal) => {
+      requestSignal = signal
+      caller.abort()
+      return new Promise<never>(() => {})
+    }
+
+    const subscription = _observe(caller.signal, run).subscribe()
+
+    expect(requestSignal?.aborted).toBe(true)
+    subscription.unsubscribe()
+  })
+
   test('the observable requester aborts the fetch when the caller signal aborts', async () => {
     getActiveMock()
       .scope(projectHost())

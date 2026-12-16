@@ -150,30 +150,27 @@ const testTagOption = (
 }
 
 const testSignalOption = (
-  methodName: string,
+  _methodName: string,
   methodFn: (typeof dataMethods)[keyof typeof dataMethods],
   args: readonly unknown[] = [],
 ) => {
   test('passes signal option to request', () => {
-    const mockHttpRequest = vi.fn()
-    mockHttpRequest.mockReturnValueOnce(
-      methodName.includes('Documents') ? createMockQueryResponse([]) : createMockResponse([]),
-    )
+    // Never settles: a caller abort only reaches a pending request.
+    const mockHttpRequest = vi.fn((_options: {signal: AbortSignal}) => new Promise<never>(() => {}))
 
     const client = getClient()
     const controller = new AbortController()
     const signal = controller.signal
     const typedMethodFn = methodFn as unknown as DataMethodFn<unknown>
-    const observable = typedMethodFn(client, mockHttpRequest, ...args, {signal})
+    const subscription = typedMethodFn(client, mockHttpRequest, ...args, {signal}).subscribe()
 
-    return assertObservable(observable, () => {
-      expect(mockHttpRequest).toHaveBeenCalledTimes(1)
-      const forwardedSignal = mockHttpRequest.mock.calls[0][0].signal
-      expect(forwardedSignal).toBeInstanceOf(AbortSignal)
-      expect(forwardedSignal.aborted).toBe(false)
-      controller.abort()
-      expect(forwardedSignal.aborted).toBe(true)
-    })
+    expect(mockHttpRequest).toHaveBeenCalledTimes(1)
+    const forwardedSignal = mockHttpRequest.mock.calls[0][0].signal
+    expect(forwardedSignal).toBeInstanceOf(AbortSignal)
+    expect(forwardedSignal.aborted).toBe(false)
+    controller.abort()
+    expect(forwardedSignal.aborted).toBe(true)
+    subscription.unsubscribe()
   })
 }
 
