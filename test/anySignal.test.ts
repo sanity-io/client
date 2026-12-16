@@ -90,6 +90,20 @@ describe.each([
     expect(caller.signal.aborted).toBe(false)
   })
 
+  test('_observe does not abort a settled request, even when the caller signal aborts later', async () => {
+    const caller = new AbortController()
+    let requestSignal: AbortSignal | undefined
+    const run = (signal: AbortSignal) => {
+      requestSignal = signal
+      return Promise.resolve('done')
+    }
+
+    await firstValueFrom(_observe(caller.signal, run))
+    caller.abort()
+
+    expect(requestSignal?.aborted).toBe(false)
+  })
+
   test('the observable requester aborts the fetch when the caller signal aborts', async () => {
     getActiveMock()
       .scope(projectHost())

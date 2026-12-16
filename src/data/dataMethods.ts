@@ -1261,15 +1261,33 @@ export function _observe<R>(
 ): Observable<R> {
   return new Observable<R>((subscriber) => {
     const controller = new AbortController()
-    const signal = userSignal ? anySignal([userSignal, controller.signal]) : controller.signal
-    run(signal).then(
+    const abort = () => controller.abort(userSignal?.reason)
+
+    if (userSignal?.aborted) {
+      abort()
+    } else {
+      userSignal?.addEventListener('abort', abort, {once: true})
+    }
+
+    let settled = false
+    run(controller.signal).then(
       (value) => {
+        settled = true
         subscriber.next(value)
         subscriber.complete()
       },
-      (err) => subscriber.error(err),
+      (err) => {
+        settled = true
+        subscriber.error(err)
+      },
     )
-    return () => controller.abort()
+
+    return () => {
+      userSignal?.removeEventListener('abort', abort)
+
+      // Abort only a pending request: aborting a finished fetch still errors reads of its response clones.
+      if (!settled) controller.abort()
+    }
   })
 }
 

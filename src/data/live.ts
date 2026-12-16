@@ -228,6 +228,7 @@ function checkCorsObservable(
     const requireCredentials = sentCredentials()
     const controller = new AbortController()
     const {signal} = controller
+    let settled = false
     fetcher(url.href, {method: 'GET', credentials: 'omit', signal})
       .then((response) => {
         // Aborted or non-2xx: not a confirmed CORS rejection. Fall through with
@@ -236,6 +237,8 @@ function checkCorsObservable(
         return response.text()
       })
       .then((text) => {
+        settled = true
+
         if (signal.aborted) return
         // `get-it`'s `FetchResponse` only guarantees `.text()`/`.arrayBuffer()`,
         // not `.json()`, so the body is parsed by hand here. An empty/aborted
@@ -270,11 +273,17 @@ function checkCorsObservable(
       // helper's docblock for the rationale. We still need to settle the
       // observer so downstream `mergeMap(checkCors, ...)` consumers can proceed.
       .catch(() => {
+        settled = true
+
         if (signal.aborted || observer.closed) return
         observer.next()
         observer.complete()
       })
-    return () => controller.abort()
+
+    return () => {
+      // Abort only a pending check: aborting a finished fetch still errors reads of its response clones.
+      if (!settled) controller.abort()
+    }
   })
 }
 
