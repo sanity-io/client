@@ -42,6 +42,7 @@ export class LiveClient {
     includeDrafts = false,
     tag: _tag,
     waitFor,
+    throttle,
   }: {
     includeDrafts?: boolean
     /**
@@ -55,6 +56,15 @@ export class LiveClient {
      * When omitted, events are delivered immediately.
      */
     waitFor?: 'function'
+    /**
+     * Emit the first event immediately, then batch subsequent events at most once per second.
+     * Only applies to authenticated streams (`includeDrafts: true`) and is ignored when `waitFor` is set to `function`.
+     *
+     * As with `visibility: 'query'` on `client.listen()`, on rare occasions,
+     * immediate events can arrive before asynchronously written content is queryable.
+     * @defaultValue `false`
+     */
+    throttle?: boolean
   } = {}): Observable<LiveEvent> {
     const config = this.#client.config()
     const {projectId, apiVersion: _apiVersion, requestTagPrefix, headers: configHeaders} = config
@@ -86,6 +96,9 @@ export class LiveClient {
     }
     if (waitFor) {
       url.searchParams.set('waitFor', waitFor)
+    }
+    if (throttle && includeDrafts && waitFor !== 'function') {
+      url.searchParams.set('throttle', 'true')
     }
     // Drafts are only visible to authenticated connections, so that is the
     // one case the credential travels on the EventSource request itself.

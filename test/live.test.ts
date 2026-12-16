@@ -309,6 +309,114 @@ describe('.live.events()', () => {
     expect(request.query).toEqual({tag: 'storefront', waitFor: 'function'})
   })
 
+  test.each([true, false, undefined])(
+    'serializes throttle=%s for live events',
+    async (throttle) => {
+      getActiveMock()
+        .scope('https://abc123.api.sanity.io')
+        .on('GET', '/vX/data/live/events/throttle')
+        .respond({
+          status: 200,
+          body: encode({id: '123', event: 'welcome', data: '{}'}),
+          headers: {'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/event-stream'},
+        })
+
+      const client = createClient({
+        projectId: 'abc123',
+        dataset: 'throttle',
+        apiVersion: 'X',
+        token: 'abc123',
+      })
+
+      const event = await firstValueFrom(client.live.events({includeDrafts: true, throttle}))
+
+      expect(event.type).toBe('welcome')
+      const [request] = getActiveMock().getRequests()
+      expect(request.query).toEqual(
+        throttle ? {includeDrafts: 'true', throttle: 'true'} : {includeDrafts: 'true'},
+      )
+    },
+  )
+
+  test.each<{
+    name: string
+    includeDrafts: boolean
+    waitFor?: 'function'
+    query: Record<string, string>
+  }>([
+    {name: 'public streams', includeDrafts: false, query: {}},
+    {
+      name: 'public streams waiting for functions',
+      includeDrafts: false,
+      waitFor: 'function',
+      query: {waitFor: 'function'},
+    },
+    {
+      name: 'authenticated streams waiting for functions',
+      includeDrafts: true,
+      waitFor: 'function',
+      query: {includeDrafts: 'true', waitFor: 'function'},
+    },
+  ])(
+    'ignores throttle and shares a connection for $name',
+    async ({includeDrafts, waitFor, query}) => {
+      getActiveMock()
+        .scope('https://abc123.api.sanity.io')
+        .on('GET', '/vX/data/live/events/throttle-noop')
+        .respond({
+          status: 200,
+          body: streamBody(encode({id: '123', event: 'welcome', data: '{}'}), streamStall()),
+          headers: {'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/event-stream'},
+        })
+
+      const client = createClient({
+        projectId: 'abc123',
+        dataset: 'throttle-noop',
+        apiVersion: 'X',
+        token: 'abc123',
+      })
+      const events = client.live.events({includeDrafts, waitFor})
+      const throttled = client.live.events({includeDrafts, waitFor, throttle: true})
+
+      expect(throttled).toBe(events)
+      await Promise.all([firstValueFrom(events), firstValueFrom(throttled)])
+
+      const requests = getActiveMock().getRequests()
+      expect(requests).toHaveLength(1)
+      expect(requests[0].query).toEqual(query)
+    },
+  )
+
+  test('uses separate connections for throttled and default live events', async () => {
+    const scope = getActiveMock().scope('https://abc123.api.sanity.io')
+    for (const id of ['1', '2']) {
+      scope.on('GET', '/vX/data/live/events/throttle-sharing').respond({
+        status: 200,
+        body: streamBody(encode({id, event: 'welcome', data: '{}'}), streamStall()),
+        headers: {'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/event-stream'},
+      })
+    }
+
+    const client = createClient({
+      projectId: 'abc123',
+      dataset: 'throttle-sharing',
+      apiVersion: 'X',
+      token: 'abc123',
+    })
+
+    await Promise.all([
+      firstValueFrom(client.live.events({includeDrafts: true})),
+      firstValueFrom(client.live.events({includeDrafts: true, throttle: true})),
+    ])
+
+    const queries = getActiveMock()
+      .getRequests()
+      .map((request) => request.query)
+    expect(queries).toHaveLength(2)
+    expect(queries).toContainEqual({includeDrafts: 'true'})
+    expect(queries).toContainEqual({includeDrafts: 'true', throttle: 'true'})
+  })
+
   test('connects to the API host even when the client is configured with useCdn: true', async () => {
     expect.assertions(2)
 

@@ -1049,6 +1049,7 @@ The `options` object can contain the following properties:
 
 - `includeDrafts (boolean)` - Whether to include draft documents in the events. Default is false. Note: This is an experimental API and may change or be removed.
 - `tag (string)` - Optional request tag for the listener. Use to identify the request in logs.
+- `throttle (boolean)` - For authenticated streams (`includeDrafts: true`), emit the first event immediately, then batch subsequent events at most once per second instead of waiting for a quiet second. Defaults to false. Ignored for public streams and when `waitFor: 'function'` is set. As with `visibility: 'query'` on `client.listen()`, there is a best-effort attempt to send events as soon as they are queryable, but there are some cases when events arrive before that (for example, deferred transactions).
 
 The method will emit different types of events:
 
