@@ -1261,15 +1261,14 @@ export function _observe<R>(
 ): Observable<R> {
   return new Observable<R>((subscriber) => {
     const controller = new AbortController()
-    const abort = () => controller.abort(userSignal?.reason)
-
-    if (userSignal?.aborted) {
-      abort()
-    } else {
-      userSignal?.addEventListener('abort', abort, {once: true})
+    let settled = false
+    // Abort only a pending request: aborting a finished fetch still errors reads of its response clones.
+    const abort = () => {
+      if (!settled) controller.abort(userSignal?.reason)
     }
 
-    let settled = false
+    if (userSignal?.aborted) abort()
+
     run(controller.signal).then(
       (value) => {
         settled = true
@@ -1281,12 +1280,12 @@ export function _observe<R>(
         subscriber.error(err)
       },
     )
+    // Added after `run`: a synchronous throw there skips the teardown that removes this listener.
+    userSignal?.addEventListener('abort', abort, {once: true})
 
     return () => {
       userSignal?.removeEventListener('abort', abort)
-
-      // Abort only a pending request: aborting a finished fetch still errors reads of its response clones.
-      if (!settled) controller.abort()
+      abort()
     }
   })
 }

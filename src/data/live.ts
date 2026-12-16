@@ -237,7 +237,8 @@ function checkCorsObservable(
         return response.text()
       })
       .then((text) => {
-        settled = true
+        // A body left unread (non-2xx) is cancelled by the teardown's abort.
+        settled = text !== undefined
 
         if (signal.aborted) return
         // `get-it`'s `FetchResponse` only guarantees `.text()`/`.arrayBuffer()`,
