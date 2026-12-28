@@ -788,11 +788,11 @@ If your `apiVersion` is `2021-03-25` or later, the `resultSourceMap` property wi
 This is the corresponding TypeScript definition:
 
 ```ts
-import type {ContentSourceMapping} from '@sanity/client'
+import type {ContentSourceMap} from '@sanity/client'
 
 const {result, resultSourceMap} = await client.fetch(query, params, {filterResponse: false})
 
-function useContentSourceMap(resultSourceMap: ContentSourceMapping): unknown {
+function useContentSourceMap(resultSourceMap: ContentSourceMap | undefined): unknown {
   // Sky's the limit
 }
 
